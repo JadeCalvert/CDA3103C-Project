@@ -103,7 +103,25 @@ void sign_extend(unsigned offset, unsigned* extended_value) {}
 /* 10 Points */
 int ALU_operations(unsigned data1, unsigned data2, unsigned extended_value,
                    unsigned funct, char ALUOp, char ALUSrc, unsigned* ALUresult,
-                   char* Zero) {}
+                   char* Zero) {
+                    //1. Call the ALU function
+                    ALU(data1, data2, ALUSrc, ALUresult, Zero);
+
+                    //perform the operations on data1 and data 2 or 
+                    //extended_value (determined by ALUsrc)
+
+                    //two possible combinations  data1 and 2 or datat1 and extended value
+                    //data1 (A), but B can be either data2 or extended value
+
+                    //The ALU operation performed is based on ALUOp and funct.
+
+
+                   //The result of the operation should be written to ALUresult and Zero
+                   //should be updated as a result of calling ALU(…)
+
+                    //Return 1 if a halt condition occurs; 
+                    //otherwise, return 0.
+                   }
 
 /* Read / Write Memory */
 /* 10 Points */
