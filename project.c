@@ -93,7 +93,15 @@ void read_register(unsigned r1, unsigned r2, unsigned* Reg, unsigned* data1,
 
 /* Sign Extend */
 /* 10 Points */
-void sign_extend(unsigned offset, unsigned* extended_value) {}
+void sign_extend(unsigned offset, unsigned* extended_value) {
+    //(left)8 | 8(right)
+    if (offset & 0x8000){ //check if leftmost bit is neg(1)
+        *extended_value = offset | 0xFFFFF0000; //make upper 16 bits 1s
+    }
+    else{//leftmost bit is pos(0)
+        *extended_value = offset | 0x0000FFFF; //make upper 16 bits 0s
+    }
+}
 
 /* ALU operations */
 /* 10 Points */
