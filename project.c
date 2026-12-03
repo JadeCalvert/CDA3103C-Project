@@ -70,7 +70,15 @@ void ALU(unsigned A, unsigned B, char ALUControl, unsigned* ALUresult,
 
 /* instruction fetch */
 /* 10 Points */
-int instruction_fetch(unsigned PC, unsigned* Mem, unsigned* instruction) {}
+int instruction_fetch(unsigned PC, unsigned* Mem, unsigned* instruction) 
+{
+    if (PC % 4 != 0 || PC > 0xFFFF)
+        return 1;
+
+    
+    *instruction = Mem[PC >> 2];
+    return 0;
+}
 
 /* instruction partition */
 /* 10 Points */
@@ -78,11 +86,87 @@ void instruction_partition(unsigned instruction, unsigned* op, unsigned* r1,
                            unsigned* r2, unsigned* r3, unsigned* funct,
                            unsigned* offset, unsigned* jsec)
 {
+// Shift each field down and mask off its bits
+    *op     = (instruction >> 26) & 0x3F;
+    *r1     = (instruction >> 21) & 0x1F;
+    *r2     = (instruction >> 16) & 0x1F;
+    *r3     = (instruction >> 11) & 0x1F;
+    *funct  = instruction & 0x3F;
+    *offset = instruction & 0xFFFF;
+    *jsec   = instruction & 0x3FFFFFF;
 }
 
 /* instruction decode */
 /* 15 Points */
-int instruction_decode(unsigned op, struct_controls* controls) {}
+int instruction_decode(unsigned op,struct_controls *controls)
+{
+    // Reset all signals then set only what each instruction needs
+    controls->RegDst   = 0;
+    controls->Jump     = 0;
+    controls->Branch   = 0;
+    controls->MemRead  = 0;
+    controls->MemtoReg = 0;
+    controls->ALUOp    = 0;
+    controls->MemWrite = 0;
+    controls->ALUSrc   = 0;
+    controls->RegWrite = 0;
+    // 2 = don't care
+    switch (op)
+    {
+        case 0x00: // R-type, ALU uses funct
+            controls->RegDst   = 1;
+            controls->ALUOp    = 7;
+            controls->RegWrite = 1;
+            break;
+        case 0x08: // addi
+            controls->ALUSrc   = 1;
+            controls->RegWrite = 1;
+            break;
+        case 0x23: // lw
+            controls->MemRead  = 1;
+            controls->MemtoReg = 1;
+            controls->ALUSrc   = 1;
+            controls->RegWrite = 1;
+            break;
+        case 0x2B: // sw
+            controls->RegDst   = 2;
+            controls->MemtoReg = 2;
+            controls->MemWrite = 1;
+            controls->ALUSrc   = 1;
+            break;
+        case 0x0F: // lui, shift left 16
+            controls->ALUOp    = 6;
+            controls->ALUSrc   = 1;
+            controls->RegWrite = 1;
+            break;
+        case 0x04: // beq, subtract to compare
+            controls->RegDst   = 2;
+            controls->Branch   = 1;
+            controls->MemtoReg = 2;
+            controls->ALUOp    = 1;
+            break;
+        case 0x0A: // slti
+            controls->ALUOp    = 2;
+            controls->ALUSrc   = 1;
+            controls->RegWrite = 1;
+            break;
+        case 0x0B: // sltiu
+            controls->ALUOp    = 3;
+            controls->ALUSrc   = 1;
+            controls->RegWrite = 1;
+            break;
+        case 0x02: // j
+            controls->RegDst   = 2;
+            controls->Jump     = 1;
+            controls->MemtoReg = 2;
+            controls->ALUSrc   = 2;
+            break;
+
+        default:
+            return 1;
+    }
+    return 0;
+}
 
 /* Read Register */
 /* 5 Points */
