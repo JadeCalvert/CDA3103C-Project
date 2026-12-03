@@ -184,10 +184,10 @@ void read_register(unsigned r1, unsigned r2, unsigned* Reg, unsigned* data1,
 void sign_extend(unsigned offset, unsigned* extended_value) {
     //(left)8 | 8(right)
     if (offset & 0x8000){ //check if leftmost bit is neg(1)
-        *extended_value = offset | 0xFFFFF0000; //make upper 16 bits 1s
+        *extended_value = offset | 0xFFFF0000; //make upper 16 bits 1s
     }
     else{//leftmost bit is pos(0)
-        *extended_value = offset | 0x0000FFFF; //make upper 16 bits 0s
+        *extended_value = offset; //make upper 16 bits 0s
     }
 }
 
@@ -213,7 +213,7 @@ int ALU_operations(unsigned data1, unsigned data2, unsigned extended_value,
             ALU(data1, extended_value, 1, ALUresult, Zero);
         }
     }
-    else if (ALUOp == 2) {//R-Type instructions, check funct to figure out which to use
+    else if (ALUOp == 7) {//R-Type instructions, check funct to figure out which to use
         if (funct == 0x20) {//Add
             ALU(data1, data2, 0, ALUresult, Zero);
         }
@@ -236,9 +236,18 @@ int ALU_operations(unsigned data1, unsigned data2, unsigned extended_value,
             return 1; 
         }
     }
-    else if (ALUOp == 3) {//shift left by 16 bits (places value in upper 16 bits)
+    else if (ALUOp == 6) {//shift left by 16 bits 
         ALU(data1, extended_value, 6, ALUresult, Zero);
     }
+             else if (ALUOp >= 2 && ALUOp <= 5) {
+    // Select the second ALU operand
+    if (ALUSrc == 1) {
+        ALU(data1, extended_value, ALUOp, ALUresult, Zero);
+    }
+    else {
+        ALU(data1, data2, ALUOp, ALUresult, Zero);
+    }
+}
     else {//if ALUOp value wasn't recognised
         return 1;
     }
