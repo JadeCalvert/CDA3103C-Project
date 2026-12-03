@@ -246,22 +246,95 @@ int ALU_operations(unsigned data1, unsigned data2, unsigned extended_value,
     return 0;
 }
     /* Read / Write Memory */
-    /* 10 Points */
-    int rw_memory(unsigned ALUresult, unsigned data2, char MemWrite,
-                  char MemRead, unsigned* memdata, unsigned* Mem){
+/* 10 Points */
+int rw_memory(unsigned ALUresult, unsigned data2, char MemWrite,
+              char MemRead, unsigned* memdata, unsigned* Mem)
+{
+    // Check if a memory operation is enabled
+    if (MemRead == 1 || MemWrite == 1)
+    {
+        // Halt if the address is misaligned or out of bounds
+        if (ALUresult % 4 != 0 || ALUresult > 0xFFFF)
+        {
+            return 1;
+        }
+
+        // Read data from memory
+        if (MemRead == 1)
+        {
+            *memdata = Mem[ALUresult >> 2];
+        }
+
+        // Write data to memory
+        if (MemWrite == 1)
+        {
+            Mem[ALUresult >> 2] = data2;
+        }
     }
 
-    /* Write Register */
-    /* 10 Points */
-    void write_register(unsigned r2, unsigned r3, unsigned memdata,
-                        unsigned ALUresult, char RegWrite, char RegDst,
-                        char MemtoReg, unsigned* Reg)
+    // No halt condition occurred
+    return 0;
+}
+
+
+/* Write Register */
+/* 10 Points */
+void write_register(unsigned r2, unsigned r3, unsigned memdata,
+                    unsigned ALUresult, char RegWrite, char RegDst,
+                    char MemtoReg, unsigned* Reg)
+{
+    unsigned destination;
+    unsigned value;
+
+    // Check if register writing is enabled
+    if (RegWrite == 1)
     {
+        // Select the destination register
+        if (RegDst == 1)
+        {
+            destination = r3;
+        }
+        else
+        {
+            destination = r2;
+        }
+
+        // Select the data source
+        if (MemtoReg == 1)
+        {
+            value = memdata;
+        }
+        else
+        {
+            value = ALUresult;
+        }
+
+        // Preserve the zero register
+        if (destination != 0)
+        {
+            Reg[destination] = value;
+        }
+    }
+}
+
+
+/* PC update */
+/* 10 Points */
+void PC_update(unsigned jsec, unsigned extended_value, char Branch,
+               char Jump, char Zero, unsigned* PC)
+{
+    // Advance to the next instruction
+    *PC = *PC + 4;
+
+    // Update PC if the branch is taken
+    if (Branch == 1 && Zero == 1)
+    {
+        *PC = *PC + (extended_value << 2);
     }
 
-    /* PC update */
-    /* 10 Points */
-    void PC_update(unsigned jsec, unsigned extended_value, char Branch,
-                   char Jump, char Zero, unsigned* PC)
+    // Update PC for a jump instruction
+    if (Jump == 1)
     {
+        *PC = (*PC & 0xF0000000) | (jsec << 2);
     }
+}
